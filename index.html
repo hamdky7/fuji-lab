@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FUJI LAB" />
+  <meta name="theme-color" content="#0B0B0D" />
+  <title>FUJI LAB · 個人富士膠片暗房</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="top-left">
+        <label for="fileInput" class="btn-pill btn-photo" title="從 iPhone 相簿選取照片">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          <span>選照片</span>
+        </label>
+        <input id="fileInput" type="file" accept="image/*" hidden />
+        <button id="btnInstallHelp" class="btn-icon" type="button" title="加入 iPhone 主畫面教學" aria-label="安裝教學">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+        </button>
+      </div>
+
+      <div class="top-center">
+        <span id="activeFilmCode" class="film-code-badge">CC</span>
+        <span id="activeFilmTitle" class="film-title-text">Classic Chrome</span>
+      </div>
+
+      <div class="top-right">
+        <button id="btnReset" class="btn-icon" type="button" title="重設所有調整" aria-label="重設">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+        <button id="btnExport" class="btn-pill btn-shutter" type="button">
+          <span>儲存</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Photo Preview Stage -->
+    <main class="viewport-stage" id="viewportStage">
+      <div class="canvas-wrapper" id="canvasWrapper">
+        <canvas id="previewCanvas" class="preview-canvas"></canvas>
+        <div id="compareBadge" class="compare-badge hidden">ORIGINAL 原圖</div>
+      </div>
+
+      <div id="sampleNotice" class="sample-notice">
+        <label for="fileInput" class="sample-cta">目前為示範樣張 · 點此選取 iPhone 照片</label>
+      </div>
+
+      <div class="viewport-hud">
+        <button id="btnCompare" class="hud-chip" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18"/><rect x="3" y="5" width="18" height="14" rx="2"/></svg>
+          <span>按住看原圖</span>
+        </button>
+        <span id="exifMiniChip" class="hud-chip hud-chip-muted">SAMPLE · 35mm f/2.0</span>
+      </div>
+    </main>
+
+    <!-- Control Dock -->
+    <section class="control-dock">
+      <!-- Navigation Tabs -->
+      <nav class="dock-tabs" role="tablist">
+        <button class="dock-tab active" data-tab="film" role="tab" aria-selected="true">
+          <span class="tab-dot"></span>
+          <span>底片模擬</span>
+        </button>
+        <button class="dock-tab" data-tab="tone" role="tab" aria-selected="false">
+          <span class="tab-dot"></span>
+          <span>色調白平衡</span>
+        </button>
+        <button class="dock-tab" data-tab="fx" role="tab" aria-selected="false">
+          <span class="tab-dot"></span>
+          <span>顆粒光暈</span>
+        </button>
+        <button class="dock-tab" data-tab="frame" role="tab" aria-selected="false">
+          <span class="tab-dot"></span>
+          <span>邊框 EXIF</span>
+        </button>
+        <button class="dock-tab" data-tab="recipes" role="tab" aria-selected="false">
+          <span class="tab-dot"></span>
+          <span>我的配方</span>
+        </button>
+      </nav>
+
+      <!-- Tab Panels -->
+      <div class="dock-panels">
+        <!-- 1. Film Simulation Panel -->
+        <div class="dock-panel active" id="panel-film">
+          <div id="filmCarousel" class="film-carousel"></div>
+          <p id="filmTagline" class="film-tagline">低飽和、深邃暗部與紀實雜誌冷調天空</p>
+        </div>
+
+        <!-- 2. Tone & WB Panel -->
+        <div class="dock-panel" id="panel-tone">
+          <div class="panel-scroll">
+            <div class="slider-group">
+              <div class="slider-row">
+                <div class="slider-head"><span>曝光補償 Exposure</span><output id="val-exposure">0.0 EV</output></div>
+                <input type="range" id="ctrl-exposure" min="-2" max="2" step="0.05" value="0" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-head"><span>高光色調 Highlight Tone</span><output id="val-highlights">0</output></div>
+                <input type="range" id="ctrl-highlights" min="-2" max="4" step="0.5" value="0" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-head"><span>陰影色調 Shadow Tone</span><output id="val-shadows">0</output></div>
+                <input type="range" id="ctrl-shadows" min="-2" max="4" step="0.5" value="0" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-head"><span>色彩濃淡 Color</span><output id="val-color">0</output></div>
+                <input type="range" id="ctrl-color" min="-4" max="4" step="0.5" value="0" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-head"><span>清晰度 Clarity</span><output id="val-clarity">0</output></div>
+                <input type="range" id="ctrl-clarity" min="-5" max="5" step="0.5" value="0" />
+              </div>
+            </div>
+
+            <div class="segmented-row">
+              <span class="seg-label">彩色效果 Color Chrome</span>
+              <div class="segmented" id="ctrl-colorChrome">
+                <button type="button" data-val="0">關</button>
+                <button type="button" data-val="1" class="active">弱</button>
+                <button type="button" data-val="2">強</button>
+              </div>
+            </div>
+
+            <div class="wb-section">
+              <div class="slider-row">
+                <div class="slider-head"><span>色溫偏移 WB Temp</span><output id="val-wbTemp">0</output></div>
+                <input type="range" id="ctrl-wbTemp" min="-50" max="50" step="1" value="0" />
+              </div>
+
+              <div class="wb-pad-wrap">
+                <div class="wb-pad-info">
+                  <span class="wb-pad-title">富士白平衡偏移 WB Shift</span>
+                  <span id="wbShiftReadout" class="wb-readout">R: 0 · B: 0</span>
+                  <button id="btnResetWb" type="button" class="btn-mini">歸零</button>
+                </div>
+                <div id="wbPad" class="wb-pad" aria-label="白平衡偏移座標盤">
+                  <div class="wb-axis-x"></div>
+                  <div class="wb-axis-y"></div>
+                  <span class="wb-dir wb-top">B+ 藍</span>
+                  <span class="wb-dir wb-bottom">Y- 黃</span>
+                  <span class="wb-dir wb-left">C- 青</span>
+                  <span class="wb-dir wb-right">R+ 紅</span>
+                  <div id="wbCursor" class="wb-cursor"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Effects Panel -->
+        <div class="dock-panel" id="panel-fx">
+          <div class="panel-scroll">
+            <div class="slider-row">
+              <div class="slider-head"><span>底片顆粒 Grain Effect</span><output id="val-grainAmount">18%</output></div>
+              <input type="range" id="ctrl-grainAmount" min="0" max="100" step="1" value="18" />
+            </div>
+
+            <div class="segmented-row">
+              <span class="seg-label">顆粒大小 Grain Size</span>
+              <div class="segmented" id="ctrl-grainSize">
+                <button type="button" data-val="0.2">微細 Small</button>
+                <button type="button" data-val="0.5" class="active">標準 Med</button>
+                <button type="button" data-val="0.88">粗獷 Large</button>
+              </div>
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head"><span>高光柔焦 Halation 光暈</span><output id="val-halation">10%</output></div>
+              <input type="range" id="ctrl-halation" min="0" max="100" step="1" value="10" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head"><span>鏡頭暗角 Vignette</span><output id="val-vignette">12%</output></div>
+              <input type="range" id="ctrl-vignette" min="0" max="100" step="1" value="12" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Frame & EXIF Panel -->
+        <div class="dock-panel" id="panel-frame">
+          <div class="panel-scroll">
+            <div id="frameSelector" class="frame-grid"></div>
+
+            <div class="toggle-grid">
+              <label class="toggle-row">
+                <span>底片日期戳記 ('26 12 18)</span>
+                <input type="checkbox" id="ctrl-dateStamp" />
+              </label>
+              <label class="toggle-row">
+                <span>邊框顯示 EXIF 拍攝資訊</span>
+                <input type="checkbox" id="ctrl-showExif" checked />
+              </label>
+            </div>
+
+            <div class="exif-editor">
+              <div class="exif-editor-head">
+                <span>拍攝資訊微調 (自動讀取 EXIF，也可自訂)</span>
+              </div>
+              <div class="exif-fields">
+                <label>相機型號<input id="exif-camera" type="text" placeholder="FUJIFILM X100VI" /></label>
+                <label>焦段<input id="exif-focal" type="text" placeholder="35mm" /></label>
+                <label>光圈<input id="exif-aperture" type="text" placeholder="f/2.0" /></label>
+                <label>快門<input id="exif-shutter" type="text" placeholder="1/250s" /></label>
+                <label>感光度<input id="exif-iso" type="text" placeholder="ISO 160" /></label>
+                <label>日期<input id="exif-dateFull" type="text" placeholder="2026.12.18" /></label>
+              </div>
+              <label class="exif-caption-field">附註文字 / 地點 (顯示於畫廊或拍立得邊框)
+                <input id="exif-caption" type="text" placeholder="例如：Tokyo Street / 午後陽光" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Personal Recipes Panel -->
+        <div class="dock-panel" id="panel-recipes">
+          <div class="panel-scroll">
+            <div class="recipe-actions">
+              <button id="btnSaveRecipe" class="btn-pill btn-shutter" type="button">+ 儲存目前設定為配方</button>
+              <button id="btnImportRecipe" class="btn-pill btn-ghost" type="button">匯入 / 匯出</button>
+            </div>
+            <div id="recipeList" class="recipe-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Export / Save Modal -->
+  <div id="exportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>輸出高畫質富士照片</h3>
+        <button id="closeExportModal" class="btn-icon" type="button">✕</button>
+      </div>
+      <p class="modal-desc">所有運算皆在你的 iPhone 本機完成，輸出解析度最高支援 4096px 長邊。</p>
+      <div class="export-options">
+        <div class="segmented" id="exportFormat">
+          <button type="button" data-fmt="image/jpeg" class="active">JPEG 95% (推薦)</button>
+          <button type="button" data-fmt="image/png">PNG 無損</button>
+        </div>
+      </div>
+      <div id="exportPreviewWrap" class="export-preview-wrap hidden">
+        <img id="exportResultImg" alt="輸出成品預覽" />
+        <p class="export-tip">若未自動開啟儲存選單，請直接<strong>長按上方圖片</strong>並點選「儲存到照片」</p>
+      </div>
+      <div class="modal-actions">
+        <button id="btnConfirmExport" class="btn-pill btn-shutter btn-block" type="button">產生並儲存到 iPhone 相簿</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install to iPhone Home Screen Guide Modal -->
+  <div id="installModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>加入 iPhone 主畫面（免上架 App）</h3>
+        <button id="closeInstallModal" class="btn-icon" type="button">✕</button>
+      </div>
+      <ol class="install-steps">
+        <li>使用 iPhone 的 <strong>Safari</strong> 開啟本頁面。</li>
+        <li>點擊畫面底部工具列的 <strong>「分享」按鈕</strong>（方框向上箭頭）。</li>
+        <li>往下滑點選 <strong>「加入主畫面」</strong>，再點右上角「新增」。</li>
+        <li>之後從桌面圖示打開即為全螢幕獨立 App，<strong>可離線使用、永不需每 7 天重簽名</strong>！</li>
+      </ol>
+      <button id="btnCloseInstallOk" class="btn-pill btn-shutter btn-block" type="button">知道了</button>
+    </div>
+  </div>
+
+  <!-- Recipe Import/Export Modal -->
+  <div id="recipeIoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>備份與分享個人配方</h3>
+        <button id="closeRecipeIoModal" class="btn-icon" type="button">✕</button>
+      </div>
+      <p class="modal-desc">複製下方 JSON 代碼備份或分享給朋友，或貼上配方 JSON 匯入：</p>
+      <textarea id="recipeIoText" rows="6" spellcheck="false"></textarea>
+      <div class="modal-actions-row">
+        <button id="btnCopyRecipes" class="btn-pill btn-ghost" type="button">複製全部自訂配方</button>
+        <button id="btnApplyImport" class="btn-pill btn-shutter" type="button">匯入配方</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
